@@ -113,7 +113,11 @@ class StoryDetailsScreen extends StatelessWidget {
         children: [
           Center(
             child: BookCover(
-                title: s.title, color: s.coverColor, width: 120, height: 168),
+                title: s.title,
+                color: s.coverColor,
+                imageUrl: s.coverUrl,
+                width: 120,
+                height: 168),
           ),
           const SizedBox(height: 16),
           Text(s.title,

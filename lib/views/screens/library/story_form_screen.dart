@@ -357,7 +357,40 @@ class _StoryFormViewState extends State<_StoryFormView> {
               ],
             ),
             const SizedBox(height: 18),
-            const FieldLabel('Cover color'),
+            if (vm.coverUrl.isNotEmpty) ...[
+              const FieldLabel('Cover'),
+              Row(
+                children: [
+                  BookCover(
+                      title: vm.title,
+                      color: Color(vm.color),
+                      imageUrl: vm.coverUrl,
+                      width: 64,
+                      height: 90),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Cover from the story page.',
+                            style: TextStyle(fontSize: 13, color: c.sub)),
+                        TextButton(
+                          onPressed: () => vm.update(() => vm.coverUrl = ''),
+                          style: TextButton.styleFrom(
+                              foregroundColor: BN.danger,
+                              padding: EdgeInsets.zero),
+                          child: const Text('Remove cover image'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+            ],
+            FieldLabel(vm.coverUrl.isEmpty
+                ? 'Cover color'
+                : 'Cover color (used if the image can\'t load)'),
             Wrap(
               spacing: 10,
               runSpacing: 10,

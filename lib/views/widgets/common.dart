@@ -208,22 +208,56 @@ class StatusChip extends StatelessWidget {
   }
 }
 
-/// Colored book cover with the title printed on it.
+/// Book cover: the story's cover image when there is one,
+/// otherwise a colored cover with the title printed on it.
 class BookCover extends StatelessWidget {
   final String title;
   final Color color;
   final double width;
   final double height;
+  final String imageUrl;
   const BookCover({
     super.key,
     required this.title,
     required this.color,
     this.width = 52,
     this.height = 72,
+    this.imageUrl = '',
   });
 
   @override
   Widget build(BuildContext context) {
+    if (imageUrl.isEmpty) return _colored();
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(width / 7),
+        boxShadow: [
+          BoxShadow(
+            color: BN.plumDark.withValues(alpha: 0.16),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(width / 7),
+        child: Image.network(
+          imageUrl,
+          width: width,
+          height: height,
+          fit: BoxFit.cover,
+          // No internet or the image was removed: show the colored cover.
+          errorBuilder: (_, _, _) => _colored(),
+          loadingBuilder: (_, child, progress) =>
+              progress == null ? child : _colored(),
+        ),
+      ),
+    );
+  }
+
+  Widget _colored() {
     final font = math.max(7.0, width / 7.5);
     return Container(
       width: width,

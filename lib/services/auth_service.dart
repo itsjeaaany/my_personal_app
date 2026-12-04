@@ -26,8 +26,8 @@ class AuthService {
       password: password,
     );
     final u = cred.user!;
-    await u.updateDisplayName(name.trim());
     await DbService.instance.createProfile(u, name: name, buddy: buddy);
+    await u.updateDisplayName(name.trim());
     await u.sendEmailVerification();
   }
 
@@ -36,9 +36,16 @@ class AuthService {
 
   /// Google sign-in through Firebase. Needs the Google provider turned on
   /// in Firebase Authentication and your SHA-1 key added in Project settings.
-  Future<void> continueWithGoogle({String buddy = 'nestie'}) async {
+  ///
+  /// [consented] is true when the user already agreed on the Privacy
+  /// consent screen (Sign up). From the Log in screen it is false: a new
+  /// user then sees the consent screen before their profile is made.
+  Future<void> continueWithGoogle(
+      {String buddy = 'nestie', bool consented = false}) async {
     final cred = await _auth.signInWithProvider(GoogleAuthProvider());
-    await DbService.instance.ensureProfile(cred.user!, buddy: buddy);
+    if (consented) {
+      await DbService.instance.ensureProfile(cred.user!, buddy: buddy);
+    }
   }
 
   Future<void> sendPasswordReset(String email) =>

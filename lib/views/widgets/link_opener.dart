@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -89,21 +91,56 @@ Future<void> openStoryLink(BuildContext context, Story story) async {
     if (go != true) return;
   }
 
+  // Start watching before the link opens, so we notice when the reader
+  // leaves BookNest and when they come back.
+  final back = _ReturnWatcher();
   bool opened = false;
   try {
     opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
   } catch (_) {
     opened = false;
   }
-  if (!context.mounted) return;
   if (!opened) {
-    await _linkBroken(context, story);
+    back.cancel();
+    if (context.mounted) await _linkBroken(context, story);
+    return;
+  }
+  if (story.status == StoryStatus.finished) {
+    back.cancel();
     return;
   }
 
-  // Shown when the user comes back to BookNest.
-  if (story.status == StoryStatus.reading || story.status == StoryStatus.toread) {
-    await showProgressSheet(context, story);
+  // "Welcome back! Did you read more?" when the reader returns.
+  final returned = await back.wait();
+  if (!returned || !context.mounted) return;
+  await showProgressSheet(context, story);
+}
+
+/// Completes when the app goes to the background (Wattpad opened)
+/// and then comes back to the front.
+class _ReturnWatcher {
+  _ReturnWatcher() {
+    _listener = AppLifecycleListener(
+      onHide: () => _left = true,
+      onPause: () => _left = true,
+      onResume: () {
+        if (_left && !_done.isCompleted) _done.complete(true);
+      },
+    );
+  }
+
+  late final AppLifecycleListener _listener;
+  final _done = Completer<bool>();
+  bool _left = false;
+
+  /// True when the reader came back. Gives up after 6 hours.
+  Future<bool> wait() => _done.future
+      .timeout(const Duration(hours: 6), onTimeout: () => false)
+      .whenComplete(_listener.dispose);
+
+  void cancel() {
+    if (!_done.isCompleted) _done.complete(false);
+    _listener.dispose();
   }
 }
 
@@ -163,11 +200,11 @@ class _ProgressSheetState extends State<_ProgressSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Update your progress',
+          const Text('Welcome back!',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text(s.title,
+          Text('Did you read more of “${s.title}”?',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: c.sub)),
           const SizedBox(height: 20),

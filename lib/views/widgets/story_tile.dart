@@ -25,7 +25,8 @@ class StoryTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          BookCover(title: s.title, color: s.coverColor),
+          BookCover(
+              title: s.title, color: s.coverColor, imageUrl: s.coverUrl),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

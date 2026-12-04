@@ -70,6 +70,7 @@ class Story {
   final List<String> genres;
   final String notes;
   final int color; // cover color (ARGB int)
+  final String coverUrl; // cover image from the story page (optional)
   final List<String> shelfIds;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -89,6 +90,7 @@ class Story {
     this.genres = const [],
     this.notes = '',
     this.color = 0xFF5B2A55,
+    this.coverUrl = '',
     this.shelfIds = const [],
     this.createdAt,
     this.updatedAt,
@@ -136,6 +138,7 @@ class Story {
       genres: List<String>.from(m['genres'] ?? const []),
       notes: (m['notes'] ?? '') as String,
       color: (m['color'] as num?)?.toInt() ?? 0xFF5B2A55,
+      coverUrl: (m['coverUrl'] ?? '') as String,
       shelfIds: List<String>.from(m['shelfIds'] ?? const []),
       createdAt: _date(m['createdAt']),
       updatedAt: _date(m['updatedAt']),
@@ -158,6 +161,7 @@ class Story {
         'genres': genres,
         'notes': notes.trim(),
         'color': color,
+        'coverUrl': coverUrl,
       };
 
   Story copyWith({
@@ -173,6 +177,7 @@ class Story {
     List<String>? genres,
     String? notes,
     int? color,
+    String? coverUrl,
     List<String>? shelfIds,
   }) {
     return Story(
@@ -188,6 +193,7 @@ class Story {
       genres: genres ?? this.genres,
       notes: notes ?? this.notes,
       color: color ?? this.color,
+      coverUrl: coverUrl ?? this.coverUrl,
       shelfIds: shelfIds ?? this.shelfIds,
       createdAt: createdAt,
       updatedAt: updatedAt,

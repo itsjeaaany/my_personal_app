@@ -10,6 +10,7 @@ class StoryInfo {
   final String author;
   final int? totalChapters;
   final List<String> genres; // only names from kGenres
+  final String coverUrl; // cover image of the story, if any
   final String site; // e.g. "Wattpad"
 
   const StoryInfo({
@@ -17,6 +18,7 @@ class StoryInfo {
     this.author = '',
     this.totalChapters,
     this.genres = const [],
+    this.coverUrl = '',
     this.site = '',
   });
 }
@@ -70,7 +72,8 @@ class StoryLookupService {
     }
     if (storyId == null) return null;
     final api = Uri.https('www.wattpad.com', '/api/v3/stories/$storyId', {
-      'fields': 'id,title,user(name,username),numParts,tags,completed',
+      'fields':
+          'id,title,user(name,username),numParts,tags,categories,language(id,name),cover,completed',
     });
     final res = await http.get(api, headers: _headers).timeout(_timeout);
     if (res.statusCode != 200) return null;
@@ -82,12 +85,24 @@ class StoryLookupService {
     final username = (user['username'] ?? '').toString().trim();
     final parts = (m['numParts'] as num?)?.toInt();
     final tags = [for (final t in (m['tags'] as List? ?? const [])) '$t'];
+    // Wattpad's own category numbers (more reliable than the tags).
+    final cats = [
+      for (final c in (m['categories'] as List? ?? const []))
+        if (c is num) _wattpadCategories[c.toInt()]
+    ].whereType<String>().toList();
+    final lang = ((m['language'] as Map?)?['name'] ?? '').toString().toLowerCase();
+    if (lang == 'filipino' || lang == 'tagalog') cats.add('Taglish');
+    final genres = <String>[];
+    for (final g in [...cats, ...matchGenres(tags)]) {
+      if (!genres.contains(g)) genres.add(g);
+    }
     return StoryInfo(
       title: title,
       // Wattpad username, e.g. @4reuminct (falls back to the display name).
       author: username.isNotEmpty ? '@$username' : name,
       totalChapters: parts == null || parts == 0 ? null : parts,
-      genres: matchGenres(tags),
+      genres: genres.take(3).toList(),
+      coverUrl: (m['cover'] ?? '').toString(),
       site: 'Wattpad',
     );
   }
@@ -146,10 +161,12 @@ class StoryLookupService {
     }
     if (title.isEmpty) return null;
     final keywords = (_meta(html, 'keywords') ?? '').split(',');
+    final image = _meta(html, 'og:image') ?? '';
     return StoryInfo(
       title: title,
       author: author,
       genres: matchGenres(keywords),
+      coverUrl: image.startsWith('https://') ? image : '',
       site: site,
     );
   }
@@ -178,18 +195,37 @@ class StoryLookupService {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
+  /// Wattpad category numbers → BookNest genres.
+  static const Map<int, String> _wattpadCategories = {
+    1: 'Teen Fiction',
+    2: 'Poetry',
+    3: 'Fantasy',
+    4: 'Romance',
+    5: 'Sci-Fi',
+    7: 'Comedy', // Humor
+    8: 'Mystery', // Mystery / Thriller
+    9: 'Horror',
+    10: 'Classic',
+    12: 'Fantasy', // Paranormal
+    16: 'Non-fiction',
+    18: 'Fantasy', // Vampire
+    21: 'Drama', // General Fiction
+    22: 'Fantasy', // Werewolf
+    23: 'Romance', // Chick Lit
+  };
+
   /// Turns site tags like "teenfiction", "lovestory", "scifi" into
   /// BookNest genres (at most 3).
   static List<String> matchGenres(List<String> tags) {
     const words = {
-      'Romance': ['romance', 'love', 'romcom'],
-      'Drama': ['drama'],
+      'Romance': ['romance', 'love', 'romcom', 'kilig', 'enemiestolovers', 'bl', 'boyslove', 'gl'],
+      'Drama': ['drama', 'angst', 'family', 'tragedy', 'heartbreak', 'generalfiction'],
       'Comedy': ['comedy', 'humor', 'funny', 'romcom'],
       'Horror': ['horror', 'scary', 'ghost'],
-      'Mystery': ['mystery', 'thriller', 'detective', 'suspense'],
-      'Fantasy': ['fantasy', 'magic', 'vampire', 'werewolf'],
+      'Mystery': ['mystery', 'thriller', 'detective', 'suspense', 'crime', 'mafia'],
+      'Fantasy': ['fantasy', 'magic', 'vampire', 'werewolf', 'paranormal', 'supernatural', 'mythology'],
       'Sci-Fi': ['scifi', 'sciencefiction', 'sci-fi', 'dystopia'],
-      'Teen Fiction': ['teenfiction', 'teen', 'highschool', 'campus'],
+      'Teen Fiction': ['teenfiction', 'teen', 'highschool', 'campus', 'school', 'youngadult', 'ya'],
       'Classic': ['classic'],
       'Taglish': ['taglish', 'tagalog', 'filipino', 'pinoy'],
       'Non-fiction': ['nonfiction', 'non-fiction', 'biography'],

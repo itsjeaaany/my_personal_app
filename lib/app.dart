@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'services/admin_service.dart';
+import 'services/db_service.dart';
 import 'theme/app_theme.dart';
 import 'viewmodels/admin_viewmodel.dart';
 import 'viewmodels/auth_viewmodel.dart';
@@ -10,6 +13,7 @@ import 'viewmodels/library_viewmodel.dart';
 import 'viewmodels/profile_viewmodel.dart';
 import 'viewmodels/settings_viewmodel.dart';
 import 'views/screens/admin/admin_shell.dart';
+import 'views/screens/auth/privacy_consent_screen.dart';
 import 'views/screens/main_shell.dart';
 import 'views/screens/welcome/splash_screen.dart';
 
@@ -78,6 +82,71 @@ class _RoleGateState extends State<_RoleGate> {
           return ChangeNotifierProvider(
             create: (_) => AdminViewModel(),
             child: const _App(home: AdminShell()),
+          );
+        }
+        return _ConsentGate(uid: widget.uid);
+      },
+    );
+  }
+}
+
+/// New readers must agree to the privacy consent before using the app,
+/// whichever way they signed up (email, or Google from Sign up or Log in).
+class _ConsentGate extends StatefulWidget {
+  final String uid;
+  const _ConsentGate({required this.uid});
+
+  @override
+  State<_ConsentGate> createState() => _ConsentGateState();
+}
+
+class _ConsentGateState extends State<_ConsentGate> {
+  late final Stream<bool> _consent = DbService.instance.hasConsent(widget.uid);
+
+  // Right after signing up, the profile is still being saved.
+  // Wait a moment before deciding to show the consent screen.
+  bool _waiting = true;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _waiting = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<bool>(
+      stream: _consent,
+      builder: (context, snap) {
+        if (!snap.hasData || (!snap.data! && _waiting)) {
+          return const _App(
+              home: Scaffold(body: Center(child: CircularProgressIndicator())));
+        }
+        if (!snap.data!) {
+          final auth = context.read<AuthViewModel>();
+          final buddy = context.read<SettingsViewModel>().pendingBuddy;
+          return _App(
+            home: PrivacyConsentScreen(
+              onCancel: auth.logOut,
+              onAgree: () async {
+                try {
+                  await DbService.instance
+                      .createProfileAfterConsent(buddy: buddy);
+                  return true;
+                } catch (_) {
+                  return false;
+                }
+              },
+            ),
           );
         }
         return MultiProvider(

@@ -9,7 +9,11 @@ import 'package:my_personal_app/views/widgets/common.dart';
 class PrivacyConsentScreen extends StatefulWidget {
   /// Creates the account. Returns true on success.
   final Future<bool> Function() onAgree;
-  const PrivacyConsentScreen({super.key, required this.onAgree});
+
+  /// When set, a close button is shown (used after Google sign-in from
+  /// the Log in screen: closing logs the user out).
+  final VoidCallback? onCancel;
+  const PrivacyConsentScreen({super.key, required this.onAgree, this.onCancel});
 
   @override
   State<PrivacyConsentScreen> createState() => _PrivacyConsentScreenState();
@@ -70,7 +74,15 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
         );
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        leading: widget.onCancel == null
+            ? null
+            : IconButton(
+                tooltip: 'Cancel and log out',
+                icon: const Icon(Icons.close_rounded),
+                onPressed: widget.onCancel,
+              ),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),

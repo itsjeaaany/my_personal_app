@@ -32,6 +32,7 @@ class StoryFormViewModel extends ChangeNotifier {
       genres = [...s.genres];
       notes = s.notes;
       color = s.color;
+      coverUrl = s.coverUrl;
     } else {
       color = kCoverColors[DateTime.now().millisecond % kCoverColors.length]
           .toARGB32();
@@ -53,6 +54,7 @@ class StoryFormViewModel extends ChangeNotifier {
   List<String> genres = [];
   String notes = '';
   int color = 0xFF5B2A55;
+  String coverUrl = ''; // cover image from the story page
 
   bool saving = false;
   String? error;
@@ -112,6 +114,10 @@ class StoryFormViewModel extends ChangeNotifier {
     if (info.totalChapters != null && total == null) {
       total = info.totalChapters;
       filled.add('chapters');
+    }
+    if (info.coverUrl.isNotEmpty && coverUrl.isEmpty) {
+      coverUrl = info.coverUrl;
+      filled.add('cover');
     }
     if (info.genres.isNotEmpty && genres.isEmpty) {
       genres = info.genres.take(maxGenres).toList();
@@ -208,6 +214,7 @@ class StoryFormViewModel extends ChangeNotifier {
         genres: genres,
         notes: notes.trim(),
         color: color,
+        coverUrl: coverUrl,
       );
 
   /// Returns true when saved.

@@ -161,6 +161,7 @@ class HomeScreen extends StatelessWidget {
                                   BookCover(
                                       title: s.title,
                                       color: s.coverColor,
+                                      imageUrl: s.coverUrl,
                                       width: 96,
                                       height: 134),
                                   const SizedBox(height: 6),
@@ -230,6 +231,7 @@ class _ContinueReading extends StatelessWidget {
                     BookCover(
                         title: main.title,
                         color: main.coverColor,
+                        imageUrl: main.coverUrl,
                         width: 72,
                         height: 100),
                     const SizedBox(width: 14),
@@ -289,7 +291,12 @@ class _ContinueReading extends StatelessWidget {
                     builder: (_) => StoryDetailsScreen(storyId: s.id))),
             child: Row(
               children: [
-                BookCover(title: '', color: s.coverColor, width: 40, height: 56),
+                BookCover(
+                    title: '',
+                    color: s.coverColor,
+                    imageUrl: s.coverUrl,
+                    width: 40,
+                    height: 56),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

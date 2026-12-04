@@ -66,6 +66,20 @@ class DbService {
     }
   }
 
+  /// True once the user has a profile with privacy consent.
+  /// (The consent time is a server timestamp, so check the key, not the value.)
+  Stream<bool> hasConsent(String uid) => _userRef(uid).snapshots().map(
+      (d) => d.exists && (d.data()?.containsKey('privacyConsentAt') ?? false));
+
+  /// Makes the profile after the user agrees on the consent screen.
+  Future<void> createProfileAfterConsent({required String buddy}) {
+    final u = FirebaseAuth.instance.currentUser;
+    if (u == null) throw StateError('Not logged in');
+    return createProfile(u,
+        name: (u.displayName ?? '').trim().isEmpty ? 'Reader' : u.displayName!,
+        buddy: buddy);
+  }
+
   Stream<UserProfile?> profile() => _userRef()
       .snapshots()
       .map((d) => d.exists ? UserProfile.fromDoc(d) : null);

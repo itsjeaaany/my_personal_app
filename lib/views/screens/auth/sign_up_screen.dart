@@ -46,7 +46,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       MaterialPageRoute(
         builder: (_) => PrivacyConsentScreen(
           onAgree: () => google
-              ? auth.continueWithGoogle(buddy: buddy)
+              ? auth.continueWithGoogle(buddy: buddy, consented: true)
               : auth.signUp(
                   name: _name.text,
                   email: _email.text,

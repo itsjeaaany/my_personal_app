@@ -83,8 +83,10 @@ class AuthViewModel extends ChangeNotifier {
   Future<bool> logIn(String email, String password) =>
       _run(() => _service.logIn(email, password));
 
-  Future<bool> continueWithGoogle({String buddy = 'nestie'}) =>
-      _run(() => _service.continueWithGoogle(buddy: buddy));
+  Future<bool> continueWithGoogle(
+          {String buddy = 'nestie', bool consented = false}) =>
+      _run(() =>
+          _service.continueWithGoogle(buddy: buddy, consented: consented));
 
   Future<bool> sendPasswordReset(String email) =>
       _run(() => _service.sendPasswordReset(email));

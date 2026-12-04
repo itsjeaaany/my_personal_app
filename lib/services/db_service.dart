@@ -225,9 +225,20 @@ class DbService {
         return list;
       });
 
-  Future<void> addReport(Report r) => _reports.add(r.toMap()
-    ..['createdAt'] = FieldValue.serverTimestamp()
-    ..['appVersion'] = '1.0.0');
+  /// Saves the report with the sender's name and email so the admin
+  /// knows who sent it and can reply.
+  Future<void> addReport(Report r) async {
+    final user = FirebaseAuth.instance.currentUser;
+    final profile = await _userRef().get();
+    final name = (profile.data()?['name'] ?? user?.displayName ?? '') as String;
+    await _reports.add(r.toMap()
+      ..['userId'] = _uid
+      ..['userName'] = name
+      ..['userEmail'] = user?.email ?? ''
+      ..['adminReply'] = ''
+      ..['createdAt'] = FieldValue.serverTimestamp()
+      ..['appVersion'] = '1.0.0');
+  }
 
   // ---------------------------------------------------------- privacy tools
 

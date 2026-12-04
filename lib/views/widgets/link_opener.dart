@@ -212,7 +212,7 @@ class _ProgressSheetState extends State<_ProgressSheet> {
                     final nav = Navigator.of(context);
                     final err = await lib.setProgress(s, _ch);
                     nav.pop();
-                    if (err != null && context.mounted) showSnack(context, err);
+                    if (err != null && context.mounted) showError(context, err);
                   },
             child: const Text('Save progress'),
           ),

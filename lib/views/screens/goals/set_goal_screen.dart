@@ -110,12 +110,14 @@ class _SetGoalScreenState extends State<SetGoalScreen> {
               label: 'Save goal',
               onPressed: () async {
                 final nav = Navigator.of(context);
+                final messenger = ScaffoldMessenger.of(context);
                 final err = await me.setGoal(goal);
                 if (err != null) {
-                  if (context.mounted) showSnack(context, err);
+                  if (context.mounted) showError(context, err);
                   return;
                 }
                 nav.pop();
+                showNotice(messenger, 'Reading goal successfully updated!', kind: Notice.success);
               },
             ),
           ],

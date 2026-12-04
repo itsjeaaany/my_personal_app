@@ -31,7 +31,10 @@ class SplashScreen extends StatelessWidget {
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 48, 24, 40),
-              child: Column(
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const Spacer(),
                   const AppLogo(size: 152),
@@ -68,6 +71,7 @@ class SplashScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 12, color: Color(0xFFCDB8C9)),
                   ),
                 ],
+              ),
               ),
             ),
           ),

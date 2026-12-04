@@ -2,11 +2,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'services/admin_service.dart';
 import 'theme/app_theme.dart';
+import 'viewmodels/admin_viewmodel.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/library_viewmodel.dart';
 import 'viewmodels/profile_viewmodel.dart';
 import 'viewmodels/settings_viewmodel.dart';
+import 'views/screens/admin/admin_shell.dart';
 import 'views/screens/main_shell.dart';
 import 'views/screens/welcome/splash_screen.dart';
 
@@ -43,8 +46,41 @@ class _AuthGate extends StatelessWidget {
         if (user == null) {
           return const _App(key: ValueKey('logged-out'), home: SplashScreen());
         }
+        return _RoleGate(key: ValueKey(user.uid), uid: user.uid);
+      },
+    );
+  }
+}
+
+/// Admin accounts (a document in admins/{uid}) get the admin screens.
+/// Everyone else gets the reader app.
+class _RoleGate extends StatefulWidget {
+  final String uid;
+  const _RoleGate({super.key, required this.uid});
+
+  @override
+  State<_RoleGate> createState() => _RoleGateState();
+}
+
+class _RoleGateState extends State<_RoleGate> {
+  late final Future<bool> _isAdmin = AdminService.instance.isAdmin(widget.uid);
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _isAdmin,
+      builder: (context, snap) {
+        if (!snap.hasData) {
+          return const _App(
+              home: Scaffold(body: Center(child: CircularProgressIndicator())));
+        }
+        if (snap.data!) {
+          return ChangeNotifierProvider(
+            create: (_) => AdminViewModel(),
+            child: const _App(home: AdminShell()),
+          );
+        }
         return MultiProvider(
-          key: ValueKey(user.uid),
           providers: [
             ChangeNotifierProvider(create: (_) => LibraryViewModel()),
             ChangeNotifierProvider(create: (_) => ProfileViewModel()),

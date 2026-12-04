@@ -36,9 +36,9 @@ class StoryDetailsScreen extends StatelessWidget {
       final err = await job;
       if (!context.mounted) return;
       if (err != null) {
-        showSnack(context, err);
+        showError(context, err);
       } else if (okText != null) {
-        showSnack(context, okText);
+        showSuccess(context, okText);
       }
     }
 
@@ -54,12 +54,15 @@ class StoryDetailsScreen extends StatelessWidget {
       );
       if (!yes || !context.mounted) return;
       final nav = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
       final err = await lib.deleteStory(s.id);
       if (err != null) {
-        if (context.mounted) showSnack(context, err);
+        if (context.mounted) showError(context, err);
         return;
       }
       nav.pop();
+      showNotice(messenger, '“${s.title}” was successfully deleted.',
+          kind: Notice.success);
     }
 
     Future<void> setStatus(StoryStatus st) async {
@@ -67,12 +70,14 @@ class StoryDetailsScreen extends StatelessWidget {
       final err = await lib.setStatus(s, st);
       if (!context.mounted) return;
       if (err != null) {
-        showSnack(context, err);
+        showError(context, err);
       } else if (st == StoryStatus.finished) {
         final year = DateTime.now().year;
         final goal = context.read<ProfileViewModel>().goal;
         final n = lib.finishedInYear(year) + 1;
-        showSnack(context, 'Yay! That is book $n of $goal this year!');
+        showSuccess(context, 'Yay! That is book $n of $goal this year!');
+      } else {
+        showSuccess(context, 'Status changed to ${st.label}.');
       }
     }
 
@@ -243,7 +248,7 @@ class StoryDetailsScreen extends StatelessWidget {
                   StarRow(
                     rating: s.rating,
                     size: 30,
-                    onChanged: (r) => run(lib.setRating(s, r)),
+                    onChanged: (r) => run(lib.setRating(s, r), 'Rating saved.'),
                   ),
                 ],
               ),

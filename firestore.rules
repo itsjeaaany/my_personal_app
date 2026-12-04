@@ -1,16 +1,50 @@
 rules_version = '2';
 
-// BookNest security rules: each user can only read and write their own data.
+// BookNest security rules.
+// Readers can only read and write their own data.
+// Admins (a document in admins/{uid}, made in the Firebase console)
+// can read every report and feedback and update its status and reply.
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Admin list. Only readable by the admin themself; never writable
+    // from the app, so nobody can make themselves an admin.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      // Admin can count readers and see their names.
+      allow read: if isAdmin();
 
       // stories, shelves, reports
       match /{collection}/{docId} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
+        allow read, write: if signedIn() && request.auth.uid == uid;
       }
+
+      // Admin can update only the status and reply of a report.
+      match /reports/{reportId} {
+        allow read: if isAdmin();
+        allow update: if isAdmin() &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'adminReply', 'updatedAt']);
+      }
+    }
+
+    // Admin dashboard reads all reports with a collection-group query.
+    match /{path=**}/reports/{reportId} {
+      allow read: if isAdmin();
     }
 
     // Everything else is closed.

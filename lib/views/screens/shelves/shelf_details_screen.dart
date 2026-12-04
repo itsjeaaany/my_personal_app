@@ -37,12 +37,15 @@ class ShelfDetailsScreen extends StatelessWidget {
       );
       if (!yes || !context.mounted) return;
       final nav = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
       final err = await lib.deleteShelf(shelf.id);
       if (err != null) {
-        if (context.mounted) showSnack(context, err);
+        if (context.mounted) showError(context, err);
         return;
       }
       nav.pop();
+      showNotice(messenger, 'Shelf “${shelf.name}” successfully deleted.',
+          kind: Notice.success);
     }
 
     void addStories() {
@@ -173,9 +176,13 @@ class ShelfDetailsScreen extends StatelessWidget {
                     tooltip: 'Remove ${s.title} from this shelf',
                     icon: Icon(Icons.remove_circle_outline, color: c.sub),
                     onPressed: () async {
-                      await lib.setInShelf(s.id, shelf.id, false);
+                      final err = await lib.setInShelf(s.id, shelf.id, false);
                       if (!context.mounted) return;
-                      showSnack(context, 'Removed from this shelf',
+                      if (err != null) {
+                        showError(context, err);
+                        return;
+                      }
+                      showSuccess(context, 'Successfully removed from this shelf.',
                           actionLabel: 'Undo',
                           onAction: () => lib.setInShelf(s.id, shelf.id, true));
                     },

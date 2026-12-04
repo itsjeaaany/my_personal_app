@@ -5,9 +5,10 @@ import 'package:my_personal_app/viewmodels/search_viewmodel.dart';
 import 'package:my_personal_app/views/screens/goals/goals_screen.dart';
 import 'package:my_personal_app/views/screens/home/home_screen.dart';
 import 'package:my_personal_app/views/screens/library/library_screen.dart';
+import 'package:my_personal_app/views/screens/profile/profile_screen.dart';
 import 'package:my_personal_app/views/screens/search/search_screen.dart';
 
-/// Bottom tab bar: Home, Library, Search, Goals.
+/// Bottom tab bar: Home, Library, Search, Goals, Profile.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -32,6 +33,7 @@ class _MainShellState extends State<MainShell> {
             const LibraryScreen(),
             const SearchScreen(),
             const GoalsScreen(),
+            const ProfileScreen(),
           ],
         ),
         bottomNavigationBar: NavigationBar(
@@ -52,6 +54,10 @@ class _MainShellState extends State<MainShell> {
                 icon: Icon(Icons.flag_outlined),
                 selectedIcon: Icon(Icons.flag_rounded),
                 label: 'Goals'),
+            NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Profile'),
           ],
         ),
       ),

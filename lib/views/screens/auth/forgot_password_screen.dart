@@ -37,7 +37,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (ok) {
       setState(() => _sent = true);
     } else {
-      showSnack(context, auth.error ?? 'Could not send the link.');
+      showError(context, auth.error ?? 'Could not send the link.');
     }
   }
 

@@ -118,12 +118,16 @@ class _ReportScreenState extends State<ReportScreen> {
                         message: _msg.text,
                       ));
                       if (err != null) {
-                        if (context.mounted) showSnack(context, err);
+                        if (context.mounted) showError(context, err);
                         return;
                       }
                       nav.pop();
-                      messenger.showSnackBar(const SnackBar(
-                          content: Text('Thank you! We got your message.')));
+                      showNotice(
+                          messenger,
+                          _isProblem
+                              ? 'Report successfully sent! You can track it in My reports.'
+                              : 'Feedback successfully sent. Thank you!',
+                          kind: Notice.success);
                     },
             ),
           ],

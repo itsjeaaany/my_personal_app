@@ -7,7 +7,6 @@ import 'package:my_personal_app/viewmodels/library_viewmodel.dart';
 import 'package:my_personal_app/viewmodels/profile_viewmodel.dart';
 import 'package:my_personal_app/views/screens/library/story_details_screen.dart';
 import 'package:my_personal_app/views/screens/library/story_form_screen.dart';
-import 'package:my_personal_app/views/screens/profile/profile_screen.dart';
 import 'package:my_personal_app/views/widgets/buddy.dart';
 import 'package:my_personal_app/views/widgets/common.dart';
 import 'package:my_personal_app/views/widgets/goal_ring.dart';
@@ -53,10 +52,7 @@ class HomeScreen extends StatelessWidget {
                         label: 'My profile',
                         child: InkWell(
                           borderRadius: BorderRadius.circular(24),
-                          onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => const ProfileScreen())),
+                          onTap: () => onOpenTab(4),
                           child: CircleAvatar(
                             radius: 24,
                             backgroundColor: BN.plum,

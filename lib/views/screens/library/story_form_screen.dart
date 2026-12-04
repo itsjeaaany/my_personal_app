@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -39,9 +41,11 @@ class _StoryFormViewState extends State<_StoryFormView> {
   late final _total =
       TextEditingController(text: vm.total == null ? '' : '${vm.total}');
   late final _notes = TextEditingController(text: vm.notes);
+  Timer? _debounce;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     for (final c in [_link, _title, _author, _read, _total, _notes]) {
       c.dispose();
     }
@@ -57,6 +61,24 @@ class _StoryFormViewState extends State<_StoryFormView> {
     }
     _link.text = text;
     vm.update(() => vm.link = text);
+    _fetchDetails();
+  }
+
+  /// Wait a moment after typing stops, then look up the story.
+  void _onLinkChanged(String v) {
+    vm.update(() => vm.link = v);
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 800), _fetchDetails);
+  }
+
+  /// Auto-fills title, author, chapters and genres from the link.
+  Future<void> _fetchDetails({bool force = false}) async {
+    _debounce?.cancel();
+    final changed = await vm.autofill(force: force);
+    if (!mounted || !changed) return;
+    _title.text = vm.title;
+    _author.text = vm.author;
+    _total.text = vm.total == null ? '' : '${vm.total}';
   }
 
   Future<void> _save() async {
@@ -64,9 +86,10 @@ class _StoryFormViewState extends State<_StoryFormView> {
     if (!mounted) return;
     if (ok) {
       Navigator.pop(context);
-      showSnack(context, vm.isEdit ? 'Changes saved' : 'Added to your nest!');
+      showSuccess(context,
+          vm.isEdit ? 'Story successfully updated!' : 'Story successfully added to your nest!');
     } else if (vm.error != null) {
-      showSnack(context, vm.error!);
+      showError(context, vm.error!);
     }
   }
 
@@ -83,12 +106,14 @@ class _StoryFormViewState extends State<_StoryFormView> {
     if (!yes || !mounted) return;
     final lib = context.read<LibraryViewModel>();
     final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final err = await lib.deleteStory(vm.original!.id);
     if (err != null) {
-      if (mounted) showSnack(context, err);
+      if (mounted) showError(context, err);
       return;
     }
     nav.popUntil((r) => r.isFirst);
+    showNotice(messenger, 'Story successfully deleted.', kind: Notice.success);
   }
 
   Widget _chips<T>({
@@ -152,7 +177,7 @@ class _StoryFormViewState extends State<_StoryFormView> {
             TextField(
               controller: _link,
               keyboardType: TextInputType.url,
-              onChanged: (v) => vm.update(() => vm.link = v),
+              onChanged: _onLinkChanged,
               decoration: InputDecoration(
                 hintText: 'https://www.wattpad.com/story/…',
                 suffixIcon: TextButton(
@@ -172,6 +197,52 @@ class _StoryFormViewState extends State<_StoryFormView> {
                         : c.sub),
               ),
             ),
+            if (vm.lookingUp)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2)),
+                    const SizedBox(width: 10),
+                    Text('Getting the story details…',
+                        style: TextStyle(fontSize: 13, color: c.sub)),
+                  ],
+                ),
+              )
+            else if (vm.lookupMessage != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                        vm.lookupFailed
+                            ? Icons.info_outline_rounded
+                            : Icons.auto_awesome_rounded,
+                        size: 18,
+                        color: vm.lookupFailed ? c.sub : BN.amber),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(vm.lookupMessage!,
+                          style: TextStyle(fontSize: 13, color: c.sub)),
+                    ),
+                  ],
+                ),
+              ),
+            if (!vm.lookingUp && vm.link.trim().isNotEmpty && check.ok)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => _fetchDetails(force: true),
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                  label: Text(vm.lookupFailed
+                      ? 'Try again'
+                      : 'Fill in details from link'),
+                ),
+              ),
             const SizedBox(height: 18),
             const FieldLabel('Title *'),
             TextField(

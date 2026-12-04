@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:my_personal_app/models/story.dart';
 import 'package:my_personal_app/services/auth_service.dart';
 import 'package:my_personal_app/services/db_service.dart';
+import 'package:my_personal_app/services/story_lookup_service.dart';
 import 'package:my_personal_app/theme/app_colors.dart';
 
 /// Result of checking the story link.
@@ -56,6 +57,78 @@ class StoryFormViewModel extends ChangeNotifier {
   bool saving = false;
   String? error;
 
+  // ------------------------------------------------ auto-fill from link
+
+  /// True while the story details are being looked up online.
+  bool lookingUp = false;
+
+  /// Result message under the link, e.g. "Filled in from Wattpad".
+  String? lookupMessage;
+  bool lookupFailed = false;
+
+  String _lastLookup = '';
+  String _autoTitle = '';
+  String _autoAuthor = '';
+
+  /// Fills in the title, author, total chapters and genres from the
+  /// pasted link. Only empty fields (or fields that were auto-filled
+  /// before) are changed, so the reader's own typing is never lost.
+  /// Returns true when something was filled in.
+  Future<bool> autofill({bool force = false}) async {
+    final l = link.trim();
+    if (l.isEmpty || !linkCheck.ok || lookingUp) return false;
+    if (!force && l == _lastLookup) return false;
+    _lastLookup = l;
+    lookingUp = true;
+    lookupMessage = null;
+    lookupFailed = false;
+    notifyListeners();
+
+    final info = await StoryLookupService.instance.lookup(l);
+    lookingUp = false;
+    if (link.trim() != l) {
+      notifyListeners(); // link changed while loading; ignore this result
+      return false;
+    }
+    if (info == null) {
+      lookupFailed = true;
+      lookupMessage =
+          'Couldn\'t get the details from this link. Please type them in.';
+      notifyListeners();
+      return false;
+    }
+    final filled = <String>[];
+    if (title.trim().isEmpty || title == _autoTitle) {
+      title = info.title;
+      _autoTitle = info.title;
+      filled.add('title');
+    }
+    if (info.author.isNotEmpty &&
+        (author.trim().isEmpty || author == _autoAuthor)) {
+      author = info.author;
+      _autoAuthor = info.author;
+      filled.add('author');
+    }
+    if (info.totalChapters != null && total == null) {
+      total = info.totalChapters;
+      filled.add('chapters');
+    }
+    if (info.genres.isNotEmpty && genres.isEmpty) {
+      genres = info.genres.take(maxGenres).toList();
+      filled.add('genres');
+    }
+    final from = info.site.isEmpty ? 'the link' : info.site;
+    lookupMessage = filled.isEmpty
+        ? 'Found “${info.title}” on $from.'
+        : 'Filled in the ${_joinWords(filled)} from $from. You can still edit them.';
+    notifyListeners();
+    return filled.isNotEmpty;
+  }
+
+  static String _joinWords(List<String> w) => w.length == 1
+      ? w.first
+      : '${w.sublist(0, w.length - 1).join(', ')} and ${w.last}';
+
   static const maxGenres = 3;
 
   void update(VoidCallback change) {
@@ -95,7 +168,9 @@ class StoryFormViewModel extends ChangeNotifier {
           isError: true);
     }
     final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^(www\.|m\.)'), '');
-    final isWattpad = host == 'wattpad.com' || host.endsWith('.wattpad.com');
+    final isWattpad = host == 'wattpad.com' ||
+        host.endsWith('.wattpad.com') ||
+        host == 'w.tt';
     if (source == StorySource.wattpad && !isWattpad) {
       return LinkCheck(false,
           'This link goes to $host, not Wattpad. Pick "Other site" or paste a Wattpad link.',

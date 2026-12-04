@@ -24,7 +24,7 @@ class _PrivacyConsentScreenState extends State<PrivacyConsentScreen> {
     // On success the app switches to Home by itself.
     if (!ok && mounted) {
       final err = context.read<AuthViewModel>().error;
-      showSnack(context, err ?? 'Could not create your account.');
+      showError(context, err ?? 'Could not create your account.');
     }
   }
 

@@ -102,7 +102,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                       final ok = await auth.deleteAccount(password: _pw.text);
                       // On success the app goes back to the welcome screen.
                       if (!ok && context.mounted) {
-                        showSnack(context, auth.error ?? 'Could not delete the account.');
+                        showError(context, auth.error ?? 'Could not delete the account.');
                       }
                     },
             ),

@@ -72,6 +72,31 @@ class MyReportsScreen extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(r.message,
                           style: const TextStyle(fontSize: 14, height: 1.45)),
+                      if (r.adminReply.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: c.tint,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Reply from the BookNest team',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: c.accent)),
+                              const SizedBox(height: 4),
+                              Text(r.adminReply,
+                                  style: const TextStyle(
+                                      fontSize: 14, height: 1.45)),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 );

@@ -27,15 +27,59 @@ String timeAgo(DateTime? d) {
   return formatDate(d);
 }
 
+/// Kind of pop-up message at the bottom of the screen.
+enum Notice { info, success, error }
+
+/// Shows a short message. Use [showSuccess] after add / edit / delete
+/// and [showError] when something failed.
 void showSnack(BuildContext context, String text,
-    {String? actionLabel, VoidCallback? onAction}) {
-  final m = ScaffoldMessenger.of(context);
+    {String? actionLabel, VoidCallback? onAction, Notice kind = Notice.info}) {
+  showNotice(ScaffoldMessenger.of(context), text,
+      actionLabel: actionLabel, onAction: onAction, kind: kind);
+}
+
+void showSuccess(BuildContext context, String text,
+        {String? actionLabel, VoidCallback? onAction}) =>
+    showSnack(context, text,
+        actionLabel: actionLabel, onAction: onAction, kind: Notice.success);
+
+void showError(BuildContext context, String text) =>
+    showSnack(context, text, kind: Notice.error);
+
+/// Same as [showSnack], but works after the screen was closed
+/// (grab the messenger before Navigator.pop).
+void showNotice(ScaffoldMessengerState m, String text,
+    {String? actionLabel, VoidCallback? onAction, Notice kind = Notice.info}) {
+  final (IconData? icon, Color? bg) = switch (kind) {
+    Notice.success => (Icons.check_circle_rounded, const Color(0xFF2F7D4F)),
+    Notice.error => (Icons.error_rounded, BN.danger),
+    Notice.info => (null, null),
+  };
   m.hideCurrentSnackBar();
   m.showSnackBar(SnackBar(
-    content: Text(text),
+    backgroundColor: bg,
+    duration: Duration(seconds: kind == Notice.error ? 4 : 3),
+    content: Row(
+      children: [
+        if (icon != null) ...[
+          Icon(icon, color: Colors.white, size: 22),
+          const SizedBox(width: 10),
+        ],
+        Expanded(
+          child: Text(text,
+              style: bg == null
+                  ? null
+                  : const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w600)),
+        ),
+      ],
+    ),
     action: actionLabel == null
         ? null
-        : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),
+        : SnackBarAction(
+            label: actionLabel,
+            textColor: bg == null ? null : Colors.white,
+            onPressed: onAction ?? () {}),
   ));
 }
 

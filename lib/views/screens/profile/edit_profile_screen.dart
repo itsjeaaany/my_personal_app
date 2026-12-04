@@ -82,6 +82,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ? null
                   : () async {
                       final nav = Navigator.of(context);
+                      final messenger = ScaffoldMessenger.of(context);
                       final err = await me.saveProfile(
                         name: _name.text,
                         handle: _handle.text,
@@ -89,10 +90,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         bio: _bio.text,
                       );
                       if (err != null) {
-                        if (context.mounted) showSnack(context, err);
+                        if (context.mounted) showError(context, err);
                         return;
                       }
                       nav.pop();
+                      showNotice(messenger, 'Profile successfully updated!', kind: Notice.success);
                     },
             ),
           ],

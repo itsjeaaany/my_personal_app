@@ -125,6 +125,8 @@ class _ShelfFormScreenState extends State<ShelfFormScreen> {
                   ? null
                   : () async {
                       final nav = Navigator.of(context);
+                      final messenger = ScaffoldMessenger.of(context);
+                      final isNew = widget.existing == null;
                       final err = await lib.saveShelf(Shelf(
                         id: widget.existing?.id ?? '',
                         name: name,
@@ -132,10 +134,16 @@ class _ShelfFormScreenState extends State<ShelfFormScreen> {
                         colorIndex: _color,
                       ));
                       if (err != null) {
-                        if (context.mounted) showSnack(context, err);
+                        if (context.mounted) showError(context, err);
                         return;
                       }
                       nav.pop();
+                      showNotice(
+                          messenger,
+                          isNew
+                              ? 'Shelf successfully created!'
+                              : 'Shelf successfully updated!',
+                          kind: Notice.success);
                     },
             ),
           ],

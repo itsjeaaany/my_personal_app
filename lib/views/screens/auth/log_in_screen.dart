@@ -39,14 +39,14 @@ class _LogInScreenState extends State<LogInScreen> {
   Future<void> _logIn() async {
     final auth = context.read<AuthViewModel>();
     final ok = await auth.logIn(_email.text, _pw.text);
-    if (!ok && mounted) showSnack(context, auth.error ?? 'Could not log in.');
+    if (!ok && mounted) showError(context, auth.error ?? 'Could not log in.');
   }
 
   Future<void> _google() async {
     final auth = context.read<AuthViewModel>();
     final buddy = context.read<SettingsViewModel>().pendingBuddy;
     final ok = await auth.continueWithGoogle(buddy: buddy);
-    if (!ok && mounted) showSnack(context, auth.error ?? 'Could not sign in.');
+    if (!ok && mounted) showError(context, auth.error ?? 'Could not sign in.');
   }
 
   @override

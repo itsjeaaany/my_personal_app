@@ -8,6 +8,9 @@ import '../models/shelf.dart';
 import '../models/story.dart';
 import '../models/user_profile.dart';
 
+/// Steps a new reader goes through: consent, then Choose your Buddy.
+enum AccountStep { consent, chooseBuddy, ready }
+
 /// All Cloud Firestore reads and writes.
 ///
 /// Data layout (each user only sees their own data):
@@ -53,6 +56,7 @@ class DbService {
       'lastReadDay': '',
       'readDays': <String>[],
       'privacyConsentAt': FieldValue.serverTimestamp(),
+      'needsBuddy': true, // new account: show Choose your Buddy once
       'createdAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
@@ -66,10 +70,21 @@ class DbService {
     }
   }
 
-  /// True once the user has a profile with privacy consent.
+  /// What a signed-in reader still has to do before using the app.
   /// (The consent time is a server timestamp, so check the key, not the value.)
-  Stream<bool> hasConsent(String uid) => _userRef(uid).snapshots().map(
-      (d) => d.exists && (d.data()?.containsKey('privacyConsentAt') ?? false));
+  Stream<AccountStep> accountStep(String uid) =>
+      _userRef(uid).snapshots().map((d) {
+        final m = d.data();
+        if (!d.exists || m == null || !m.containsKey('privacyConsentAt')) {
+          return AccountStep.consent;
+        }
+        if (m['needsBuddy'] == true) return AccountStep.chooseBuddy;
+        return AccountStep.ready;
+      });
+
+  /// Saves the Buddy picked by a new account.
+  Future<void> chooseFirstBuddy(String buddy) =>
+      _userRef().set({'buddy': buddy, 'needsBuddy': false}, SetOptions(merge: true));
 
   /// Makes the profile after the user agrees on the consent screen.
   Future<void> createProfileAfterConsent({required String buddy}) {

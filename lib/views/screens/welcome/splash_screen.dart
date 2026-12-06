@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:my_personal_app/theme/app_colors.dart';
 import 'package:my_personal_app/viewmodels/settings_viewmodel.dart';
 import 'package:my_personal_app/views/screens/auth/log_in_screen.dart';
-import 'package:my_personal_app/views/screens/welcome/choose_buddy_screen.dart';
+import 'package:my_personal_app/views/screens/welcome/onboarding_screen.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -14,7 +14,7 @@ class SplashScreen extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => seen ? const LogInScreen() : const ChooseBuddyScreen(),
+        builder: (_) => seen ? const LogInScreen() : const OnboardingScreen(),
       ),
     );
   }

@@ -3,11 +3,20 @@ import 'package:provider/provider.dart';
 
 import 'package:my_personal_app/theme/app_colors.dart';
 import 'package:my_personal_app/viewmodels/settings_viewmodel.dart';
-import 'package:my_personal_app/views/screens/welcome/onboarding_screen.dart';
 import 'package:my_personal_app/views/widgets/buddy.dart';
 
-class ChooseBuddyScreen extends StatelessWidget {
-  const ChooseBuddyScreen({super.key});
+/// Shown to every new account right after the privacy consent.
+/// [onContinue] saves the chosen Buddy to the user's profile.
+class ChooseBuddyScreen extends StatefulWidget {
+  final Future<void> Function(String buddyId) onContinue;
+  const ChooseBuddyScreen({super.key, required this.onContinue});
+
+  @override
+  State<ChooseBuddyScreen> createState() => _ChooseBuddyScreenState();
+}
+
+class _ChooseBuddyScreenState extends State<ChooseBuddyScreen> {
+  bool _saving = false;
 
   @override
   Widget build(BuildContext context) {
@@ -63,11 +72,29 @@ class ChooseBuddyScreen extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             FilledButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const OnboardingScreen()),
-              ),
-              child: Text('Continue with ${current.name}'),
+              onPressed: _saving
+                  ? null
+                  : () async {
+                      setState(() => _saving = true);
+                      try {
+                        await widget.onContinue(current.id);
+                      } catch (_) {
+                        if (mounted) {
+                          setState(() => _saving = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text(
+                                      'Could not save your Buddy. Try again.')));
+                        }
+                      }
+                    },
+              child: _saving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.5, color: Colors.white))
+                  : Text('Continue with ${current.name}'),
             ),
             const SizedBox(height: 12),
             Text('You can change your Buddy anytime in Profile.',

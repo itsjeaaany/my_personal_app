@@ -15,6 +15,7 @@ import 'viewmodels/settings_viewmodel.dart';
 import 'views/screens/admin/admin_shell.dart';
 import 'views/screens/auth/privacy_consent_screen.dart';
 import 'views/screens/main_shell.dart';
+import 'views/screens/welcome/choose_buddy_screen.dart';
 import 'views/screens/welcome/splash_screen.dart';
 
 class BookNestApp extends StatelessWidget {
@@ -101,7 +102,8 @@ class _ConsentGate extends StatefulWidget {
 }
 
 class _ConsentGateState extends State<_ConsentGate> {
-  late final Stream<bool> _consent = DbService.instance.hasConsent(widget.uid);
+  late final Stream<AccountStep> _step =
+      DbService.instance.accountStep(widget.uid);
 
   // Right after signing up, the profile is still being saved.
   // Wait a moment before deciding to show the consent screen.
@@ -124,14 +126,15 @@ class _ConsentGateState extends State<_ConsentGate> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<bool>(
-      stream: _consent,
+    return StreamBuilder<AccountStep>(
+      stream: _step,
       builder: (context, snap) {
-        if (!snap.hasData || (!snap.data! && _waiting)) {
+        final step = snap.data;
+        if (step == null || (step == AccountStep.consent && _waiting)) {
           return const _App(
               home: Scaffold(body: Center(child: CircularProgressIndicator())));
         }
-        if (!snap.data!) {
+        if (step == AccountStep.consent) {
           final auth = context.read<AuthViewModel>();
           final buddy = context.read<SettingsViewModel>().pendingBuddy;
           return _App(
@@ -146,6 +149,13 @@ class _ConsentGateState extends State<_ConsentGate> {
                   return false;
                 }
               },
+            ),
+          );
+        }
+        if (step == AccountStep.chooseBuddy) {
+          return _App(
+            home: ChooseBuddyScreen(
+              onContinue: DbService.instance.chooseFirstBuddy,
             ),
           );
         }
